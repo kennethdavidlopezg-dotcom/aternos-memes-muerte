@@ -22,6 +22,8 @@ MOB_NAMES = {
     "entity.minecraft.zombie": "Eva-siva",
     "entity.minecraft.skeleton": "Salva-nabos",
 }
+# Name tags shown above mobs (datapack). Only applied near players so hostile mobs can still despawn.
+NAMETAGS = {"cow": "Maria", "zombie": "Eva-siva", "skeleton": "Salva-nabos"}
 LANGS = ["es_es", "es_mx", "es_ar", "es_cl", "es_ec", "es_uy", "es_ve", "en_us", "en_gb"]
 AUDIO_EXT = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".webm"}
 
@@ -81,6 +83,8 @@ def datapack_files(total: int) -> dict:
             f"execute if score #pending memes_tmp matches 1 run function {NS}:pending",
             f"execute as @a run function {NS}:hearts",
             f"execute as @a run function {NS}:tab",
+            "scoreboard players add #t memes_tmp 1",
+            f"execute if score #t memes_tmp matches 20.. run function {NS}:names",
             "",
         ]),
         # Pick the sound now, play it once nobody is in Fahare's limbo (the world change cuts sounds)
@@ -142,6 +146,21 @@ def datapack_files(total: int) -> dict:
             '{"text":"  \u2502  ","color":"dark_gray"},'
             '{"text":"\u2620 ","color":"gray"},{"text":"$(d)","color":"white","bold":true}]\n'
         ),
+        fn + "names.mcfunction": "\n".join(
+            ["scoreboard players set #t memes_tmp 0"]
+            + [f"execute as @e[type={mob},tag=!memes_n] unless data entity @s CustomName at @s "
+               f"if entity @a[distance=..48] run data merge entity @s "
+               f'{{CustomName:"{name}",CustomNameVisible:1b,Tags:["memes_n"]}}'
+               for mob, name in NAMETAGS.items()]
+            + [f"execute as @e[tag=memes_n] at @s unless entity @a[distance=..64] run function {NS}:unname", ""]
+        ),
+        # Without the name the mob despawns normally again
+        fn + "unname.mcfunction": "\n".join([
+            "data remove entity @s CustomName",
+            "data modify entity @s CustomNameVisible set value 0b",
+            "tag @s remove memes_n",
+            "",
+        ]),
         fn + "hearts_pick.mcfunction":
             f"$data modify storage {NS}:tmp s set from storage {NS}:cfg hearts[$(h)]\n",
         fn + "hearts_show.mcfunction":
