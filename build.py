@@ -77,7 +77,7 @@ def datapack_files(total: int) -> dict:
             'scoreboard players display name .l2 memes_info "  "',
             'scoreboard players display name .l1 memes_info {"text":"\u2726 Si uno muere, todos de nuevo","color":"dark_gray","italic":true}',
             # Seed with Fahare's current reset id the first time
-            "execute unless score #intentos memes_tmp matches 0.. run scoreboard players set #intentos memes_tmp 26",
+            "execute unless score #intentos memes_tmp matches 0.. run scoreboard players set #intentos memes_tmp 27",
             f"function {NS}:intentos_show",
             "scoreboard objectives setdisplay list muertes",
             '# Hearts above the name',
