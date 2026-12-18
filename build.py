@@ -87,6 +87,7 @@ def datapack_files(total: int) -> dict:
             f"execute as @a run function {NS}:hearts",
             f"execute as @a run function {NS}:tab",
             "scoreboard players add #t memes_tmp 1",
+            f"execute if score #t memes_tmp matches 20.. run function {NS}:labels",
             f"execute if score #t memes_tmp matches 20.. run function {NS}:names",
             "",
         ]),
@@ -156,19 +157,46 @@ def datapack_files(total: int) -> dict:
             '{"text":"  \u2502  ","color":"dark_gray"},'
             '{"text":"\u2620 ","color":"gray"},{"text":"$(d)","color":"white","bold":true}]\n'
         ),
-        fn + "names.mcfunction": "\n".join(
-            ["scoreboard players set #t memes_tmp 0"]
-            + [f"execute as @e[type={mob},tag=!memes_n] unless data entity @s CustomName at @s "
-               f"if entity @a[distance=..48] run data merge entity @s "
-               f'{{CustomName:"{name}",CustomNameVisible:1b,Tags:["memes_n"]}}'
-               for mob, name in NAMETAGS.items()]
-            + [f"execute as @e[tag=memes_n] at @s unless entity @a[distance=..64] run function {NS}:unname", ""]
-        ),
-        # Without the name the mob despawns normally again
+        # Legacy CustomName names (always visible, also through walls). Kept for lines added by hand.
+        fn + "names.mcfunction": "\n".join([
+            "scoreboard players set #t memes_tmp 0",
+            f"execute as @e[tag=memes_n] at @s unless entity @a[distance=..64] run function {NS}:unname",
+            "",
+        ]),
         fn + "unname.mcfunction": "\n".join([
             "data remove entity @s CustomName",
             "data modify entity @s CustomNameVisible set value 0b",
             "tag @s remove memes_n",
+            "",
+        ]),
+        # Name labels: a text_display riding the mob. Unlike CustomName it is hidden behind blocks.
+        fn + "labels.mcfunction": "\n".join(
+            ["# Migrate mobs named by the old always-visible version",
+             "execute as @e[tag=memes_n] unless entity @s[type=enderman] run function memes:unname",
+             "# Drop labels whose mob is gone and re-label mobs that lost theirs",
+             "tag @e[type=text_display,tag=memes_label] remove memes_ok",
+             "tag @e[tag=memes_lb] remove memes_ok",
+             "execute as @e[tag=memes_lb] on passengers if entity @s[type=text_display,tag=memes_label] run tag @s add memes_ok",
+             "execute as @e[tag=memes_lb] on passengers if entity @s[type=text_display,tag=memes_label] on vehicle run tag @s add memes_ok",
+             "kill @e[type=text_display,tag=memes_label,tag=!memes_ok]",
+             f"execute as @e[tag=memes_lb,tag=!memes_ok] run function {NS}:unlabel"]
+            + [f"execute as @e[type={mob},tag=!memes_lb] unless data entity @s CustomName at @s "
+               f'if entity @a[distance=..48] run function {NS}:label {{name:"{name}"}}'
+               for mob, name in NAMETAGS.items()]
+            + [f"execute as @e[tag=memes_lb] at @s unless entity @a[distance=..64] run function {NS}:unlabel", ""]
+        ),
+        fn + "label.mcfunction": "\n".join([
+            '$summon text_display ~ ~ ~ {Tags:["memes_label","memes_new"],text:"$(name)",billboard:"center",'
+            'see_through:0b,shadow:1b,transformation:{translation:[0f,0.3f,0f],left_rotation:[0f,0f,0f,1f],'
+            'right_rotation:[0f,0f,0f,1f],scale:[1f,1f,1f]}}',
+            "ride @e[type=text_display,tag=memes_new,limit=1] mount @s",
+            "tag @e[type=text_display,tag=memes_new] remove memes_new",
+            "tag @s add memes_lb",
+            "",
+        ]),
+        fn + "unlabel.mcfunction": "\n".join([
+            "execute on passengers run kill @s[type=text_display,tag=memes_label]",
+            "tag @s remove memes_lb",
             "",
         ]),
         fn + "hearts_pick.mcfunction":
