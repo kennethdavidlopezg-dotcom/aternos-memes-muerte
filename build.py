@@ -74,6 +74,9 @@ def datapack_files(total: int) -> dict:
             "scoreboard players set #1000 memes_tmp 1000",
             "scoreboard objectives add memes_tabk dummy",
             "scoreboard objectives add memes_tabl dummy",
+            "scoreboard objectives add memes_w dummy",
+            "scoreboard objectives add memes_r dummy",
+            "scoreboard players reset * memes_tabl",
             f"data modify storage {NS}:cfg total set value {total}",
             f"data modify storage {NS}:cfg hearts set value {hearts}",
             "",
@@ -135,14 +138,21 @@ def datapack_files(total: int) -> dict:
             f'data modify storage {NS}:tmp c set value "green"',
             f'execute if score @s memes_vida matches ..14 run data modify storage {NS}:tmp c set value "yellow"',
             f'execute if score @s memes_vida matches ..6 run data modify storage {NS}:tmp c set value "red"',
-            f"execute store result storage {NS}:tmp hp int 1 run scoreboard players get @s memes_vida",
+            # Health in hearts: 1 heart = 2 HP, half heart shown as ",5"
+            "scoreboard players operation @s memes_w = @s memes_vida",
+            "scoreboard players operation @s memes_w /= #2 memes_tmp",
+            "scoreboard players operation @s memes_r = @s memes_vida",
+            "scoreboard players operation @s memes_r %= #2 memes_tmp",
+            f"execute store result storage {NS}:tmp w int 1 run scoreboard players get @s memes_w",
+            f'data modify storage {NS}:tmp f set value ""',
+            f'execute if score @s memes_r matches 1 run data modify storage {NS}:tmp f set value ",5"',
             f"execute store result storage {NS}:tmp d int 1 run scoreboard players get @s muertes",
             f"function {NS}:tab_show with storage {NS}:tmp",
             "",
         ]),
         fn + "tab_show.mcfunction": (
             '$scoreboard players display numberformat @s muertes fixed ['
-            '{"text":"\u2764 ","color":"red"},{"text":"$(hp)","color":"$(c)","bold":true},'
+            '{"text":"\u2764 ","color":"red"},{"text":"$(w)$(f)","color":"$(c)","bold":true},'
             '{"text":"  \u2502  ","color":"dark_gray"},'
             '{"text":"\u2620 ","color":"gray"},{"text":"$(d)","color":"white","bold":true}]\n'
         ),
