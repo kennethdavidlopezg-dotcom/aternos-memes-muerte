@@ -33,7 +33,7 @@ def to_ogg(src: Path) -> bytes:
     out = ROOT / "_tmp.ogg"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
            "-vn", "-ac", "1", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "4",
-           "-t", "8", str(out)]  # mono (needed for positional audio), max 8 s
+           str(out)]  # mono (needed for positional audio), full length
     subprocess.run(cmd, check=True)
     data = out.read_bytes()
     out.unlink()
@@ -42,23 +42,52 @@ def to_ogg(src: Path) -> bytes:
 
 def datapack_files(total: int) -> dict:
     fn = f"data/{NS}/function/"
+    hearts = json.dumps(["\u2764" * i for i in range(21)], ensure_ascii=False)
     return {
         "pack.mcmeta": json.dumps(DATA_META, indent=2, ensure_ascii=False),
         "data/minecraft/tags/function/load.json": json.dumps({"values": [f"{NS}:load"]}),
         "data/minecraft/tags/function/tick.json": json.dumps({"values": [f"{NS}:tick"]}),
         fn + "load.mcfunction": "\n".join([
-            'scoreboard objectives add muertes deathCount {"text":"☠ Registro de muertes","color":"red","bold":true}',
+            '# Death log: shown in the Tab list',
+            'scoreboard objectives add muertes deathCount {"text":"\u2620 Muertes","color":"red"}',
+            'scoreboard objectives modify muertes displayname {"text":"\u2620 Muertes","color":"red"}',
+            "scoreboard objectives setdisplay sidebar",
+            "scoreboard objectives setdisplay list muertes",
+            '# Hearts above the name',
+            'scoreboard objectives add memes_vida health ""',
+            "scoreboard objectives setdisplay below_name memes_vida",
+            "scoreboard objectives add memes_h dummy",
+            "scoreboard objectives add memes_hl dummy",
             "scoreboard objectives add memes_murio deathCount",
-            "scoreboard objectives setdisplay sidebar muertes",
+            "scoreboard objectives add memes_tmp dummy",
+            "scoreboard players set #2 memes_tmp 2",
             f"data modify storage {NS}:cfg total set value {total}",
+            f"data modify storage {NS}:cfg hearts set value {hearts}",
             "",
         ]),
-        fn + "tick.mcfunction":
-            "execute as @a[scores={memes_murio=1..}] run function memes:on_death\n",
+        fn + "tick.mcfunction": "\n".join([
+            f"execute as @a[scores={{memes_murio=1..}}] run function {NS}:on_death",
+            f"execute if score #pending memes_tmp matches 1 run function {NS}:pending",
+            f"execute as @a run function {NS}:hearts",
+            "",
+        ]),
+        # Pick the sound now, play it once nobody is in Fahare's limbo (the world change cuts sounds)
         fn + "on_death.mcfunction": "\n".join([
             "scoreboard players reset @s memes_murio",
             f"execute if data storage {NS}:cfg {{total:0}} run return 0",
             f"function {NS}:roll with storage {NS}:cfg",
+            "scoreboard players set #pending memes_tmp 1",
+            "scoreboard players set #wait memes_tmp 40",
+            "scoreboard players set #timeout memes_tmp 2400",
+            "",
+        ]),
+        fn + "pending.mcfunction": "\n".join([
+            "scoreboard players remove #timeout memes_tmp 1",
+            "execute if score #timeout memes_tmp matches ..0 run return run scoreboard players set #pending memes_tmp 0",
+            'execute if entity @a[nbt={Dimension:"fahare:limbo"}] run return run scoreboard players set #wait memes_tmp 40',
+            "scoreboard players remove #wait memes_tmp 1",
+            "execute if score #wait memes_tmp matches 1.. run return 0",
+            "scoreboard players set #pending memes_tmp 0",
             f"function {NS}:play with storage {NS}:tmp",
             "",
         ]),
@@ -66,6 +95,23 @@ def datapack_files(total: int) -> dict:
             f"$execute store result storage {NS}:tmp n int 1 run random value 1..$(total)\n",
         fn + "play.mcfunction":
             f"$execute as @a at @s run playsound {NS}:muerte$(n) master @s ~ ~ ~ 1 1\n",
+        # Hearts = ceil(health / 2), max 20; only refresh when it changes
+        fn + "hearts.mcfunction": "\n".join([
+            "scoreboard players operation @s memes_h = @s memes_vida",
+            "scoreboard players add @s memes_h 1",
+            "scoreboard players operation @s memes_h /= #2 memes_tmp",
+            "execute if score @s memes_h matches 21.. run scoreboard players set @s memes_h 20",
+            "execute if score @s memes_h = @s memes_hl run return 0",
+            "scoreboard players operation @s memes_hl = @s memes_h",
+            f"execute store result storage {NS}:tmp h int 1 run scoreboard players get @s memes_h",
+            f"function {NS}:hearts_pick with storage {NS}:tmp",
+            f"function {NS}:hearts_show with storage {NS}:tmp",
+            "",
+        ]),
+        fn + "hearts_pick.mcfunction":
+            f"$data modify storage {NS}:tmp s set from storage {NS}:cfg hearts[$(h)]\n",
+        fn + "hearts_show.mcfunction":
+            '$scoreboard players display numberformat @s memes_vida fixed {"text":"$(s)","color":"red"}\n',
     }
 
 
