@@ -69,6 +69,9 @@ def datapack_files(total: int) -> dict:
             "scoreboard objectives add memes_murio deathCount",
             "scoreboard objectives add memes_tmp dummy",
             "scoreboard players set #2 memes_tmp 2",
+            "scoreboard players set #1000 memes_tmp 1000",
+            "scoreboard objectives add memes_tabk dummy",
+            "scoreboard objectives add memes_tabl dummy",
             f"data modify storage {NS}:cfg total set value {total}",
             f"data modify storage {NS}:cfg hearts set value {hearts}",
             "",
@@ -77,6 +80,7 @@ def datapack_files(total: int) -> dict:
             f"execute as @a[scores={{memes_murio=1..}}] run function {NS}:on_death",
             f"execute if score #pending memes_tmp matches 1 run function {NS}:pending",
             f"execute as @a run function {NS}:hearts",
+            f"execute as @a run function {NS}:tab",
             "",
         ]),
         # Pick the sound now, play it once nobody is in Fahare's limbo (the world change cuts sounds)
@@ -116,6 +120,28 @@ def datapack_files(total: int) -> dict:
             f"function {NS}:hearts_show with storage {NS}:tmp",
             "",
         ]),
+        # Tab list row: "❤ 18 │ ☠ 3", refreshed only when health or deaths change
+        fn + "tab.mcfunction": "\n".join([
+            "scoreboard players add @s muertes 0",
+            "scoreboard players operation @s memes_tabk = @s memes_vida",
+            "scoreboard players operation @s memes_tabk *= #1000 memes_tmp",
+            "scoreboard players operation @s memes_tabk += @s muertes",
+            "execute if score @s memes_tabk = @s memes_tabl run return 0",
+            "scoreboard players operation @s memes_tabl = @s memes_tabk",
+            f'data modify storage {NS}:tmp c set value "green"',
+            f'execute if score @s memes_vida matches ..14 run data modify storage {NS}:tmp c set value "yellow"',
+            f'execute if score @s memes_vida matches ..6 run data modify storage {NS}:tmp c set value "red"',
+            f"execute store result storage {NS}:tmp hp int 1 run scoreboard players get @s memes_vida",
+            f"execute store result storage {NS}:tmp d int 1 run scoreboard players get @s muertes",
+            f"function {NS}:tab_show with storage {NS}:tmp",
+            "",
+        ]),
+        fn + "tab_show.mcfunction": (
+            '$scoreboard players display numberformat @s muertes fixed ['
+            '{"text":"\u2764 ","color":"red"},{"text":"$(hp)","color":"$(c)","bold":true},'
+            '{"text":"  \u2502  ","color":"dark_gray"},'
+            '{"text":"\u2620 ","color":"gray"},{"text":"$(d)","color":"white","bold":true}]\n'
+        ),
         fn + "hearts_pick.mcfunction":
             f"$data modify storage {NS}:tmp s set from storage {NS}:cfg hearts[$(h)]\n",
         fn + "hearts_show.mcfunction":
