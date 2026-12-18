@@ -61,7 +61,24 @@ def datapack_files(total: int) -> dict:
             '# Death log: shown in the Tab list',
             'scoreboard objectives add muertes deathCount {"text":"\u2620 Muertes","color":"red"}',
             'scoreboard objectives modify muertes displayname {"text":"\u2620 Muertes","color":"red"}',
-            "scoreboard objectives setdisplay sidebar",
+            '# Sidebar (right, middle): total attempts = Fahare resets',
+            "scoreboard objectives add memes_tmp dummy",
+            'scoreboard objectives add memes_info dummy',
+            'scoreboard objectives modify memes_info displayname [{"text":"\u2620 ","color":"dark_red"},{"text":"MODO EXTREMO","color":"red","bold":true},{"text":" \u2620","color":"dark_red"}]',
+            "scoreboard objectives modify memes_info numberformat blank",
+            "scoreboard objectives setdisplay sidebar memes_info",
+            "scoreboard players set .l5 memes_info 5",
+            "scoreboard players set .l4 memes_info 4",
+            "scoreboard players set .l3 memes_info 3",
+            "scoreboard players set .l2 memes_info 2",
+            "scoreboard players set .l1 memes_info 1",
+            'scoreboard players display name .l5 memes_info " "',
+            'scoreboard players display name .l4 memes_info {"text":"Intentos totales","color":"gray"}',
+            'scoreboard players display name .l2 memes_info "  "',
+            'scoreboard players display name .l1 memes_info {"text":"\u2726 Si uno muere, todos de nuevo","color":"dark_gray","italic":true}',
+            # Seed with Fahare's current reset id the first time
+            "execute unless score #intentos memes_tmp matches 0.. run scoreboard players set #intentos memes_tmp 26",
+            f"function {NS}:intentos_show",
             "scoreboard objectives setdisplay list muertes",
             '# Hearts above the name',
             'scoreboard objectives add memes_vida health ""',
@@ -86,6 +103,7 @@ def datapack_files(total: int) -> dict:
             f"execute if score #pending memes_tmp matches 1 run function {NS}:pending",
             f"execute as @a run function {NS}:hearts",
             f"execute as @a run function {NS}:tab",
+            f"function {NS}:intentos",
             "scoreboard players add #t memes_tmp 1",
             f"execute if score #t memes_tmp matches 20.. run function {NS}:labels",
             f"execute if score #t memes_tmp matches 20.. run function {NS}:names",
@@ -199,6 +217,27 @@ def datapack_files(total: int) -> dict:
             "tag @s remove memes_lb",
             "",
         ]),
+        # +1 each time players are sent to Fahare's limbo (one reset)
+        fn + "intentos.mcfunction": "\n".join([
+            'execute store result score #inlimbo memes_tmp if entity @a[nbt={Dimension:"fahare:limbo"},limit=1]',
+            "execute if score #inlimbo memes_tmp matches 1 unless score #waslimbo memes_tmp matches 1 run "
+            f"function {NS}:intentos_add",
+            "scoreboard players operation #waslimbo memes_tmp = #inlimbo memes_tmp",
+            "",
+        ]),
+        fn + "intentos_add.mcfunction": "\n".join([
+            "scoreboard players add #intentos memes_tmp 1",
+            f"function {NS}:intentos_show",
+            "",
+        ]),
+        fn + "intentos_show.mcfunction": "\n".join([
+            f"execute store result storage {NS}:tmp i int 1 run scoreboard players get #intentos memes_tmp",
+            f"function {NS}:intentos_set with storage {NS}:tmp",
+            "",
+        ]),
+        fn + "intentos_set.mcfunction":
+            '$scoreboard players display name .l3 memes_info [{"text":"  \u00bb ","color":"dark_gray"},'
+            '{"text":"$(i)","color":"gold","bold":true}]\n',
         fn + "hearts_pick.mcfunction":
             f"$data modify storage {NS}:tmp s set from storage {NS}:cfg hearts[$(h)]\n",
         fn + "hearts_show.mcfunction":
