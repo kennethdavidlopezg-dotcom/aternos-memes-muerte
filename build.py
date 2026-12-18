@@ -15,6 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 AUDIOS = ROOT / "audios"
 NS = "memes"
+# Mob names shown in death messages and the game UI (resource pack lang override)
+MOB_NAMES = {
+    "entity.minecraft.enderman": "Negardo",
+    "entity.minecraft.pig": "Maria",
+    "entity.minecraft.zombie": "Eva-siva",
+    "entity.minecraft.skeleton": "Salva-nabos",
+}
+LANGS = ["es_es", "es_mx", "es_ar", "es_cl", "es_ec", "es_uy", "es_ve", "en_us", "en_gb"]
 AUDIO_EXT = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".webm"}
 
 # Range formats: valid for any version from 1.21.9 onwards (incl. 26.x) without
@@ -128,6 +136,8 @@ def main() -> None:
         print(f"  muerte{i}  <-  {src.name}")
         res[f"assets/{NS}/sounds/muerte{i}.ogg"] = to_ogg(src)
         sounds[f"muerte{i}"] = {"sounds": [f"{NS}:muerte{i}"], "subtitle": src.stem}
+    for lang in LANGS:
+        res[f"assets/minecraft/lang/{lang}.json"] = json.dumps(MOB_NAMES, indent=2, ensure_ascii=False)
     res[f"assets/{NS}/sounds.json"] = json.dumps(sounds, indent=2, ensure_ascii=False)
 
     dp = ROOT / "MuertesMeme-datapack.zip"
