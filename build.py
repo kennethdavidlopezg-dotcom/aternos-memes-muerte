@@ -18,7 +18,7 @@ NS = "memes"
 # Mob names shown in death messages and the game UI (resource pack lang override)
 MOB_NAMES = {
     "entity.minecraft.enderman": "Negardo",
-    "entity.minecraft.pig": "Maria",
+    "entity.minecraft.cow": "Maria",
     "entity.minecraft.zombie": "Eva-siva",
     "entity.minecraft.skeleton": "Salva-nabos",
 }
